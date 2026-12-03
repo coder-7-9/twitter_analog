@@ -1,6 +1,7 @@
-from sqlalchemy import ARRAY, Column, Integer, String, ForeignKey, Table
+from sqlalchemy import ARRAY, Column, ForeignKey, Integer, String, Table
 from sqlalchemy.orm import relationship
 from src.database import Base
+
 
 # Смежная таблица для реализации подписок (Many-to-Many)
 followers_table = Table(
@@ -17,6 +18,7 @@ likes_table = Table(
     Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
     Column("tweet_id", Integer, ForeignKey("tweets.id", ondelete="CASCADE"), primary_key=True),
 )
+
 
 class UserModel(Base):
     __tablename__ = "users"

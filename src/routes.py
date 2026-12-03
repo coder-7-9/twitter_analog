@@ -1,10 +1,12 @@
 import os
+import uuid
 
-from flask import Blueprint, request, jsonify, g
+from flask import Blueprint, current_app, g, jsonify, request
 from pydantic import ValidationError
+
 from src.database import SessionLocal
-from src.models import UserModel, TweetModel
-from src.schemas import TweetCreate, ProfileResponse
+from src.models import TweetModel, UserModel
+from src.schemas import ProfileResponse, TweetCreate
 
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
@@ -113,7 +115,7 @@ def add_like(tweet_id: int):
         tweet = db.query(TweetModel).filter_by(id=tweet_id).first()
         if not tweet:
             return jsonify({"result": False, "error_type": "NotFound", "error_message": "Tweet not found"}), 404
-        
+
         user = db.query(UserModel).filter_by(id=g.current_user_id).first()
         if user not in tweet.likes:
             tweet.likes.append(user)
@@ -131,7 +133,7 @@ def remove_like(tweet_id: int):
         tweet = db.query(TweetModel).filter_by(id=tweet_id).first()
         if not tweet:
             return jsonify({"result": False, "error_type": "NotFound", "error_message": "Tweet not found"}), 404
-        
+
         user = db.query(UserModel).filter_by(id=g.current_user_id).first()
         if user in tweet.likes:
             tweet.likes.remove(user)
@@ -149,34 +151,35 @@ def follow(user_id: int):
     try:
         me = db.query(UserModel).filter_by(id=g.current_user_id).first()
         target = db.query(UserModel).filter_by(id=user_id).first()
-        
+
         if not target:
             return jsonify({"result": False, "error_type": "NotFound", "error_message": "User not found"}), 404
-            
+
         if target and target not in me.following:
             me.following.append(target)
             db.commit()
-            
-        return jsonify({"result": True}), 200  # Возвращаем строго по ТЗ
+
+        return jsonify({"result": True}), 200
     finally:
         db.close()
 
+
 @api_bp.route("/users/<int:user_id>/follow", methods=["DELETE"])
-@api_bp.route("/users/<int:user_id>/follow/", methods=["DELETE"])  # Добавили поддержку слэша по фронтенду
+@api_bp.route("/users/<int:user_id>/follow/", methods=["DELETE"])
 def unfollow(user_id: int):
     """Пользователь может убрать подписку"""
     db = SessionLocal()
     try:
         me = db.query(UserModel).filter_by(id=g.current_user_id).first()
         target = db.query(UserModel).filter_by(id=user_id).first()
-        
+
         if not target:
             return jsonify({"result": False, "error_type": "NotFound", "error_message": "User not found"}), 404
-            
+
         if target and target in me.following:
             me.following.remove(target)
             db.commit()
-            
+
         return jsonify({"result": True}), 200
     finally:
         db.close()
@@ -200,6 +203,7 @@ def my_profile():
         })
     finally:
         db.close()
+
 
 @api_bp.route("/users/<int:user_id>", methods=["GET"])
 def get_user_profile(user_id: int):
@@ -231,10 +235,6 @@ from flask import current_app, request, jsonify
 @api_bp.route("/medias/", methods=["POST"])
 def upload_media():
     """Загрузка изображения для твита"""
-    from flask import request, jsonify, current_app
-    import uuid
-    import os
-
     if 'file' not in request.files:
         return jsonify({"result": False, "error_type": "BadRequest", "error_message": "No file part"}), 400
         
@@ -244,7 +244,7 @@ def upload_media():
 
     db = SessionLocal()
     try:
-        media_id = int(uuid.uuid4().int & (1<<31)-1)
+        media_id = int(uuid.uuid4().int & (1 << 31)-1)
         filename = f"{media_id}.jpg"
         
         images_dir = os.path.join(current_app.static_folder, 'images')
@@ -261,4 +261,3 @@ def upload_media():
         return jsonify({"result": False, "error_type": "ServerError", "error_message": str(e)}), 500
     finally:
         db.close()
-

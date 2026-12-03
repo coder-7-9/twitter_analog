@@ -1,13 +1,12 @@
-
 import os
-from flask import Flask, send_from_directory, jsonify, request
 
+from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
-from src.database import Base, engine, SessionLocal, teardown_db
+
+from src.database import Base, SessionLocal, engine, teardown_db
 from src.models import UserModel
 from src.routes import api_bp
 
-# Настраиваем Flask так, чтобы папка static была корневой для статики
 app = Flask(__name__, static_folder='../static', static_url_path='')
 CORS(app)
 
